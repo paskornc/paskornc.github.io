@@ -1631,11 +1631,13 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       el("span", { class: "goal-num", text: o.main }),
       el("span", { class: "goal-of", text: o.unit }),
       o.side ? el("span", { class: "goal-pct", text: o.side }) : null));
-    g.appendChild(el("div", { class: "goal-meta" }, o.meta.map(function (m) {
-      return el("div", null,
+    var metaBox = el("div", { class: "goal-meta" });
+    o.meta.forEach(function (m) {
+      metaBox.appendChild(el("div", null,
         el("div", { class: "k", text: m[0] }),
-        el("div", { class: "v" }, m[1], m[2] ? el("span", { class: "u", text: m[2] }) : null));
-    })));
+        el("div", { class: "v" }, m[1], m[2] ? el("span", { class: "u", text: m[2] }) : null)));
+    });
+    g.appendChild(metaBox);
   }
 
   function renderChop() {
