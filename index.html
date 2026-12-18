@@ -408,7 +408,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 <script>
 (function () {
   var COL = "bale_records";
-  var db = null, dl = null, canWrite = true;
+  var db = null, dl = null, canWrite = false; /* true = แก้ไข/เพิ่ม/ลบได้ · false = ดูอย่างเดียว (view only) */
   var recs = [], mapUrl = "", pendingDelete = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -644,7 +644,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     if (!$("checkout").hidden) hideCheckout();
     document.documentElement.style.overflow = "";
   }
-  $("new-entry").addEventListener("click", function () { setEntry(activeTab === "plant" ? "chop" : "bale"); openEntry(); });
+  $("new-entry").addEventListener("click", function () { if (!canWrite) return; setEntry(activeTab === "plant" ? "chop" : "bale"); openEntry(); });
   entryDlg.addEventListener("click", function (e) {
     if (e.target !== entryDlg || entryDlg.classList.contains("fallback")) return;
     var r = entryDlg.getBoundingClientRect();
@@ -1437,6 +1437,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   $("mapform").addEventListener("submit", function (e) {
     e.preventDefault();
+    if (!canWrite) { toast("โหมดดูข้อมูลอย่างเดียว"); return; }
     var v = $("f-mapurl").value.trim();
     if (v && !/^https:\/\//.test(v)) { toast("ลิงก์ต้องขึ้นต้นด้วย https://"); return; }
     if (!db) { toast("ยังเชื่อมต่อ Google Sheets ไม่ได้"); return; }
@@ -1847,6 +1848,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   nowDefaults();
   chopDefaults();
   pelletDefaults();
+  if (!canWrite) { $("new-entry").hidden = true; $("mapform").hidden = true; }
   addExpenseRow("p-expense-rows");
   baleCostHint();
   pelletWageHint();
