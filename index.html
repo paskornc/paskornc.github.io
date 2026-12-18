@@ -106,6 +106,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .goal-meta .v { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .goal-meta .u { font-size: .78rem; font-weight: 400; opacity: .85; margin-left: 3px; font-family: var(--font-body); }
 .goal.done { background: linear-gradient(135deg, #14532d 0%, #1f7a40 60%, #2fa35a 100%); }
+.goal.goal-amber { background: linear-gradient(135deg, #5f3b05 0%, #a26309 55%, #d2912a 100%); box-shadow: 0 6px 18px rgba(95, 59, 5, .22); }
+.goal.goal-amber .goal-bar > i { background: linear-gradient(90deg, #b9f0c6, #6cc08a); }
 .section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .section-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
 .formbox { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; }
@@ -287,6 +289,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     <div id="chop" class="panel plant-part">
       <div class="section-head"><h3>งานสับชีวมวล</h3></div>
       <p class="note">กรอกเลขมิเตอร์ไฟทุกครั้งที่บันทึก ระบบหักเลขมิเตอร์ครั้งก่อนให้เป็นหน่วยไฟที่ใช้ของวันนั้น — มิเตอร์ตัวเดียวกันกับงานอัดเม็ด จึงหักเลขมิเตอร์ข้ามสองงาน</p>
+      <div class="goal" id="c-card" aria-label="สรุปงานสับ"></div>
       <div class="stats" id="c-stats" aria-label="สรุปงานสับ"></div>
 
       
@@ -302,6 +305,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     <div id="pellet" class="panel plant-part">
       <div class="section-head"><h3>งานอัดเม็ดชีวมวล</h3></div>
       <p class="note">กรอกเลขมิเตอร์ไฟ ณ สิ้นสุดวันทุกครั้ง ระบบหักเลขมิเตอร์ครั้งก่อนหน้าให้เป็นการใช้ไฟฟ้าของวันนั้น — มิเตอร์ตัวเดียวกันกับงานสับ จึงหักเลขมิเตอร์ข้ามสองงาน</p>
+      <div class="goal goal-amber" id="p-card" aria-label="สรุปงานอัดเม็ด"></div>
       <div class="stats" id="p-stats" aria-label="สรุปงานอัดเม็ด"></div>
 
       
@@ -1616,6 +1620,24 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   }
   ["c-date", "c-time", "c-meter"].forEach(function (id) { $(id).addEventListener("input", chopHint); });
 
+  function renderPlantCard(boxId, o) {
+    var g = $(boxId);
+    if (!g) return;
+    g.textContent = "";
+    g.appendChild(el("div", { class: "goal-top" },
+      el("p", { class: "goal-eyebrow", text: o.eyebrow }),
+      o.pill ? el("span", { class: "goal-pill", text: o.pill }) : null));
+    g.appendChild(el("div", { class: "goal-main" },
+      el("span", { class: "goal-num", text: o.main }),
+      el("span", { class: "goal-of", text: o.unit }),
+      o.side ? el("span", { class: "goal-pct", text: o.side }) : null));
+    g.appendChild(el("div", { class: "goal-meta" }, o.meta.map(function (m) {
+      return el("div", null,
+        el("div", { class: "k", text: m[0] }),
+        el("div", { class: "v" }, m[1], m[2] ? el("span", { class: "u", text: m[2] }) : null));
+    })));
+  }
+
   function renderChop() {
     var rows = chopRows(), box = $("c-stats");
     var baskets = 0, mw = 0, mb = 0, use = 0, useBaskets = 0, workers = 0, wageSum = 0, expSum = 0, days = {};
@@ -1627,17 +1649,22 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       if (r.moist != null) { mw += r.moist * (r.baskets || 0); mb += r.baskets || 0; }
       if (r.use != null && r.use >= 0) { use += r.use; useBaskets += r.baskets || 0; }
     });
+    renderPlantCard("c-card", {
+      eyebrow: "งานสับชีวมวล",
+      pill: "สับแล้ว " + nf(Object.keys(days).length) + " วัน",
+      main: nf(baskets), unit: "ตะกร้า",
+      side: mb ? "ความชื้น " + nf(mw / mb, 1) + "%" : "",
+      meta: [
+        ["ไฟฟ้าที่ใช้รวม", rows.length > 1 ? nf(use, 1) : "-", rows.length > 1 ? "หน่วย" : ""],
+        ["ไฟต่อตะกร้า", useBaskets ? nf(use / useBaskets, 2) : "-", useBaskets ? "หน่วย/ตะกร้า" : ""],
+        ["ค่าแรงรวม", wageSum ? nf(wageSum) : "-", wageSum ? "บาท" : ""],
+        ["รวมค่าแรง+ค่าใช้จ่าย", wageSum + expSum ? nf(wageSum + expSum) : "-", wageSum + expSum ? "บาท" : ""]
+      ]
+    });
     var items = [
-      ["จำนวนตะกร้าที่สับ", nf(baskets), "ตะกร้า"],
-      ["ความชื้นเฉลี่ย", mb ? nf(mw / mb, 1) : "-", mb ? "%" : ""],
-      ["ไฟฟ้าที่ใช้รวม", rows.length > 1 ? nf(use, 1) : "-", rows.length > 1 ? "หน่วย" : ""],
-      ["ไฟต่อตะกร้า", useBaskets ? nf(use / useBaskets, 2) : "-", useBaskets ? "หน่วย/ตะกร้า" : ""],
-      ["ค่าแรงรวม", wageSum ? nf(wageSum) : "-", wageSum ? "บาท" : ""],
       ["ค่าใช้จ่ายรวม", expSum ? nf(expSum) : "-", expSum ? "บาท" : ""],
-      ["รวมค่าแรง+ค่าใช้จ่าย", wageSum + expSum ? nf(wageSum + expSum) : "-", wageSum + expSum ? "บาท" : ""],
       ["รวมต่อตะกร้า", baskets && wageSum + expSum ? nf((wageSum + expSum) / baskets, 2) : "-", baskets && wageSum + expSum ? "บาท/ตะกร้า" : ""],
-      ["คนงานรวม", nf(workers), "คน"],
-      ["จำนวนวันที่สับ", nf(Object.keys(days).length), "วัน"]
+      ["คนงานรวม", nf(workers), "คน"]
     ];
     box.textContent = "";
     items.forEach(function (i) {
@@ -1791,16 +1818,24 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       if (r.moist != null) { mw += r.moist * (r.baskets || 0); mb += r.baskets || 0; }
       if (r.use != null && r.use >= 0) { use += r.use; useBaskets += r.baskets || 0; }
     });
+    var kg = baskets * PELLET_KG;
+    renderPlantCard("p-card", {
+      eyebrow: "งานอัดเม็ดชีวมวล (50 กก./ตะกร้า)",
+      pill: "อัดแล้ว " + nf(Object.keys(days).length) + " วัน",
+      main: baskets ? nf(kg) : "-", unit: baskets ? "กก." : "",
+      side: nf(baskets) + " ตะกร้า",
+      meta: [
+        ["น้ำหนักรวม", baskets ? nf(kg / 1000, 2) : "-", baskets ? "ตัน" : ""],
+        ["ความชื้นเฉลี่ย", mb ? nf(mw / mb, 1) : "-", mb ? "%" : ""],
+        ["ไฟฟ้าที่ใช้รวม", rows.length > 1 ? nf(use, 1) : "-", rows.length > 1 ? "หน่วย" : ""],
+        ["รวมค่าแรง+ค่าใช้จ่าย", wageSum + expSum ? nf(wageSum + expSum) : "-", wageSum + expSum ? "บาท" : ""]
+      ]
+    });
     var items = [
-      ["จำนวนตะกร้าที่ได้", nf(baskets), "ตะกร้า"],
-      ["น้ำหนักรวม (50 กก./ตะกร้า)", baskets ? nf(baskets * PELLET_KG) : "-", baskets ? "กก." : ""],
-      ["ความชื้นเฉลี่ย", mb ? nf(mw / mb, 1) : "-", mb ? "%" : ""],
-      ["ไฟฟ้าที่ใช้รวม", rows.length > 1 ? nf(use, 1) : "-", rows.length > 1 ? "หน่วย" : ""],
+      ["น้ำหนักรวม (50 กก./ตะกร้า)", baskets ? nf(kg, 1) : "-", baskets ? "กก." : ""],
       ["ไฟต่อตะกร้า", useBaskets ? nf(use / useBaskets, 2) : "-", useBaskets ? "หน่วย/ตะกร้า" : ""],
       ["ค่าแรงรวม", wageSum ? nf(wageSum) : "-", wageSum ? "บาท" : ""],
-      ["ค่าใช้จ่ายรวม", expSum ? nf(expSum) : "-", expSum ? "บาท" : ""],
-      ["รวมค่าแรง+ค่าใช้จ่าย", wageSum + expSum ? nf(wageSum + expSum) : "-", wageSum + expSum ? "บาท" : ""],
-      ["จำนวนวัน", nf(Object.keys(days).length), "วัน"]
+      ["ค่าใช้จ่ายรวม", expSum ? nf(expSum) : "-", expSum ? "บาท" : ""]
     ];
     box.textContent = "";
     items.forEach(function (i) {
