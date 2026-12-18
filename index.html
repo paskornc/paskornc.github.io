@@ -853,7 +853,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- render ---------- */
   var BALE_GOAL_TON = 40;
-  var BALE_GOAL_KG_RAI = 300;
+  var BALE_PAY_RAI = 300; /* ค่าตอบแทนเกษตรกร บาท/ไร่ */
   function renderBaleGoal(t) {
     var g = $("bale-goal");
     if (!g) return;
@@ -873,24 +873,15 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       el("span", { class: "goal-pct", text: nf(pct, 1) + "%" })));
     g.appendChild(el("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pctShow)), "aria-label": "ความคืบหน้าน้ำหนักเทียบเป้าหมาย" },
       el("i", { style: "width:" + pctShow + "%" })));
-    var kgRai = t.rai ? t.kg / t.rai : 0;
-    var raiPct = BALE_GOAL_KG_RAI ? kgRai / BALE_GOAL_KG_RAI * 100 : 0;
-    var raiShow = Math.max(0, Math.min(100, raiPct));
-    var raiOk = t.rai > 0 && kgRai >= BALE_GOAL_KG_RAI;
-    var raiDiff = Math.abs(BALE_GOAL_KG_RAI - kgRai);
-    var raiStatus = !t.rai ? "ยังไม่มีข้อมูลพื้นที่"
-      : raiOk ? "ถึงเป้าแล้ว · เกิน " + nf(raiDiff, 1) + " กก./ไร่"
-      : "ยังไม่ถึงเป้า · ขาดอีก " + nf(raiDiff, 1) + " กก./ไร่";
-    g.appendChild(el("div", { class: "goal-sub" + (raiOk ? " ok" : "") },
+    var pay = t.rai ? t.rai * BALE_PAY_RAI : 0;
+    g.appendChild(el("div", { class: "goal-sub" },
       el("div", { class: "goal-sub-head" },
-        el("span", { class: "k", text: "ผลผลิตต่อไร่ · เป้าหมาย " + nf(BALE_GOAL_KG_RAI) + " กก./ไร่" }),
-        el("span", { class: "goal-badge" + (raiOk ? " ok" : ""), text: raiStatus })),
+        el("span", { class: "k", text: "ค่าตอบแทนเกษตรกร · " + nf(BALE_PAY_RAI) + " บาท/ไร่" }),
+        el("span", { class: "goal-badge", text: t.rai ? nf(t.rai, 2) + " ไร่ × " + nf(BALE_PAY_RAI) + " บาท" : "ยังไม่มีข้อมูลพื้นที่" })),
       el("div", { class: "goal-sub-val" },
-        el("span", { class: "v", text: t.rai ? nf(kgRai, 1) : "-" }),
-        el("span", { class: "u", text: "กก./ไร่" }),
-        el("span", { class: "goal-pct-s", text: t.rai ? nf(raiPct, 1) + "%" : "" })),
-      el("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(raiShow)), "aria-label": "ความคืบหน้าผลผลิตต่อไร่เทียบเป้าหมาย" },
-        el("i", { style: "width:" + raiShow + "%" }))));
+        el("span", { class: "v", text: t.rai ? nf(pay) : "-" }),
+        el("span", { class: "u", text: "บาท" }),
+        el("span", { class: "goal-pct-s", text: t.rai ? "ต้องจ่าย" : "" }))));
     g.appendChild(el("div", { class: "goal-meta" },
       el("div", null, el("div", { class: "k", text: reached ? "เกินเป้าหมาย" : "คงเหลือ" }), el("div", { class: "v" }, nf(left, 2), el("span", { class: "u", text: "ตัน" }))),
       el("div", null, el("div", { class: "k", text: "จำนวนก้อนรวม" }), el("div", { class: "v" }, nf(t.bales), el("span", { class: "u", text: "ก้อน" }))),
