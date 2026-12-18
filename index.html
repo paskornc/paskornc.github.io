@@ -89,6 +89,23 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .stat .k { font-size: .82rem; color: var(--muted); }
 .stat .v { font-family: var(--font-display); font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .stat .u { font-size: .85rem; color: var(--muted); font-weight: 400; margin-left: 4px; font-family: var(--font-body); }
+.goal { position: relative; overflow: hidden; border-radius: 12px; padding: 22px 24px 20px; color: #fff; background: linear-gradient(135deg, #1c4b30 0%, #2c6b43 55%, #4a8f5f 100%); box-shadow: 0 6px 18px rgba(28, 75, 48, .22); display: flex; flex-direction: column; gap: 14px; }
+.goal::after { content: ""; position: absolute; right: -60px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .08); pointer-events: none; }
+.goal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.goal-eyebrow { font-size: .82rem; letter-spacing: .04em; opacity: .85; margin: 0; }
+.goal-pill { font-family: var(--font-display); font-weight: 600; font-size: .92rem; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35); }
+.goal-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.goal-num { font-family: var(--font-display); font-weight: 600; font-size: clamp(2rem, 6vw, 3rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.goal-of { font-size: .95rem; opacity: .9; }
+.goal-pct { margin-left: auto; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.2rem, 3.5vw, 1.7rem); font-variant-numeric: tabular-nums; }
+.goal-bar { height: 12px; border-radius: 99px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.goal-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffd36b, #ffb020); transition: width .4s ease; }
+.goal-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.goal-meta > div { background: rgba(255, 255, 255, .1); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+.goal-meta .k { font-size: .76rem; opacity: .82; }
+.goal-meta .v { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.goal-meta .u { font-size: .78rem; font-weight: 400; opacity: .85; margin-left: 3px; font-family: var(--font-body); }
+.goal.done { background: linear-gradient(135deg, #14532d 0%, #1f7a40 60%, #2fa35a 100%); }
 .section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .section-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
 .formbox { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; }
@@ -221,6 +238,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   </div>
 
   <main id="task1" class="panel">
+    <div class="goal" id="bale-goal" aria-label="ความคืบหน้าเป้าหมายน้ำหนัก"></div>
     <div class="stats" id="stats" aria-label="สรุปยอดรวม"></div>
 
     
@@ -819,13 +837,39 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   }
 
   /* ---------- render ---------- */
+  var BALE_GOAL_TON = 40;
+  function renderBaleGoal(t) {
+    var g = $("bale-goal");
+    if (!g) return;
+    g.textContent = "";
+    var ton = t.kg / 1000;
+    var pct = BALE_GOAL_TON ? ton / BALE_GOAL_TON * 100 : 0;
+    var pctShow = Math.max(0, Math.min(100, pct));
+    var left = Math.max(0, BALE_GOAL_TON - ton);
+    var reached = ton >= BALE_GOAL_TON;
+    g.className = "goal" + (reached ? " done" : "");
+    g.appendChild(el("div", { class: "goal-top" },
+      el("p", { class: "goal-eyebrow", text: reached ? "ถึงเป้าหมายแล้ว" : "เป้าหมายงานตัดอัดก้อน" }),
+      el("span", { class: "goal-pill", text: "เป้าหมาย " + nf(BALE_GOAL_TON) + " ตัน" })));
+    g.appendChild(el("div", { class: "goal-main" },
+      el("span", { class: "goal-num", text: nf(ton, 2) }),
+      el("span", { class: "goal-of", text: "/ " + nf(BALE_GOAL_TON) + " ตัน" }),
+      el("span", { class: "goal-pct", text: nf(pct, 1) + "%" })));
+    g.appendChild(el("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pctShow)), "aria-label": "ความคืบหน้าน้ำหนักเทียบเป้าหมาย" },
+      el("i", { style: "width:" + pctShow + "%" })));
+    g.appendChild(el("div", { class: "goal-meta" },
+      el("div", null, el("div", { class: "k", text: reached ? "เกินเป้าหมาย" : "คงเหลือ" }), el("div", { class: "v" }, nf(left, 2), el("span", { class: "u", text: "ตัน" }))),
+      el("div", null, el("div", { class: "k", text: "จำนวนก้อนรวม" }), el("div", { class: "v" }, nf(t.bales), el("span", { class: "u", text: "ก้อน" }))),
+      el("div", null, el("div", { class: "k", text: "น้ำหนักเฉลี่ย/ก้อน" }), el("div", { class: "v" }, t.bales ? nf(t.kg / t.bales, 1) : "-", t.bales ? el("span", { class: "u", text: "กก." }) : null)),
+      el("div", null, el("div", { class: "k", text: "พื้นที่ที่ตัดแล้ว" }), el("div", { class: "v" }, nf(t.rai, 2), el("span", { class: "u", text: "ไร่" })))));
+  }
   function renderStats() {
     var t = totals(), box = $("stats");
     box.textContent = "";
+    renderBaleGoal(t);
     var items = [
       ["พื้นที่ที่ตัดแล้ว", nf(t.rai, 2), "ไร่"],
       ["จำนวนก้อนรวม", nf(t.bales), "ก้อน"],
-      ["น้ำหนักรวม", nf(t.kg / 1000, 2), "ตัน"],
       ["ความชื้นเฉลี่ย", t.mb ? nf(t.mw / t.mb, 1) : "-", t.mb ? "%" : ""],
       ["น้ำมันรวม", nf(t.fuel, 1), "ลิตร"],
       ["น้ำมันต่อไร่", t.rai && t.fuel ? nf(t.fuel / t.rai, 2) : "-", t.rai && t.fuel ? "ลิตร/ไร่" : ""],
