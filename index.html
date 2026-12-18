@@ -888,7 +888,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
         el("td", { class: "num", text: r.fuel != null ? nf(r.fuel, 1) : "-" }),
         el("td", { class: "num", style: "min-width:110px" }, nf(r.expense || 0), r.expenseNote ? el("div", { class: "hint", style: "white-space:normal", text: r.expenseNote }) : null),
         el("td", { text: r.collector || "" }),
-        el("td", { text: r.note || "" }),
+        el("td", { text: r.note || "", style: "min-width:480px" }),
         del));
     });
     wrap.appendChild(el("table", null, el("thead", null, thead), tbody));
@@ -1775,7 +1775,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     }
     var heads = ["วันที่", "เวลา", "ตะกร้า", "น้ำหนัก (กก.)", "ความชื้น (%)", "เลขมิเตอร์", "ไฟที่ใช้ (หน่วย)", "ผู้เก็บข้อมูล", "หมายเหตุ", "คนงาน (คน)", "ค่าแรง (บาท)", "ค่าใช้จ่าย (บาท)", ""];
     var thead = el("tr");
-    heads.forEach(function (h, i) { thead.appendChild(el("th", { class: i >= 2 && i <= 6 || i === 9 || i === 10 || i === 11 ? "num" : "", text: h })); });
+    heads.forEach(function (h, i) { thead.appendChild(el("th", { class: (i >= 2 && i <= 6 || i === 9 || i === 10 || i === 11) ? "num" : "", style: h === "หมายเหตุ" ? "min-width:480px" : "", text: h })); });
     var tbody = el("tbody");
     rows.reverse().forEach(function (r) {
       var del = el("td");
@@ -1799,13 +1799,13 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
         el("td", { class: "num", text: nf(r.meter || 0, 1) }),
         useCell,
         el("td", { text: r.collector || "" }),
-        el("td", { text: r.note || "" }),
+        el("td", { text: r.note || "", style: "min-width:480px" }),
         el("td", { class: "num", text: nf(r.workers || 0) }),
         el("td", { class: "num", text: nf(r.wage != null ? r.wage : chopWage(r)) }),
         el("td", { class: "num" }, nf(r.expense || 0), r.expenseNote ? el("div", { class: "hint", style: "white-space:normal", text: r.expenseNote }) : null),
         del));
     });
-    wrap.appendChild(el("table", { style: "min-width:760px" }, el("thead", null, thead), tbody));
+    wrap.appendChild(el("table", { style: "min-width:1200px" }, el("thead", null, thead), tbody));
     pelletHint();
   }
 
