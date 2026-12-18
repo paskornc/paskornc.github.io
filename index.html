@@ -377,7 +377,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
           <div class="grid">
             <div class="field"><label for="p-date">วันที่</label><input id="p-date" type="date" required></div>
             <div class="field"><label for="p-time">เวลา</label><input id="p-time" type="time" required></div>
-            <div class="field"><label for="p-baskets">จำนวนตะกร้าชีวมวลอัดเม็ดที่ได้</label><input id="p-baskets" type="number" inputmode="numeric" step="1" min="0" required></div>
+            <div class="field"><label for="p-baskets">จำนวนตะกร้าชีวมวลอัดเม็ดที่ได้ (50 กก./ตะกร้า)</label><input id="p-baskets" type="number" inputmode="numeric" step="1" min="0" required></div>
             <div class="field"><label for="p-meter">เลขมิเตอร์ไฟ ณ สิ้นสุดวัน (หน่วย)</label><input id="p-meter" type="number" inputmode="decimal" step="0.1" min="0" required><span class="hint" id="p-hint" aria-live="polite"></span></div>
             <div class="field"><label for="p-moist">ค่าความชื้น (%)</label><input id="p-moist" type="number" inputmode="decimal" step="0.1" min="0" max="100"></div>
             <div class="field"><label for="p-foreman">หัวหน้างาน (คน · 550 บาท/วัน)</label><input id="p-foreman" type="number" inputmode="numeric" step="1" min="0" value="0"></div>
@@ -680,6 +680,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       pairs.push(["เลขมิเตอร์ไฟ", nf(rec.meter, 1)]);
     } else {
       pairs.push(["ตะกร้าอัดเม็ด", nf(rec.baskets) + " ตะกร้า"]);
+      pairs.push(["น้ำหนักรวม (50 กก./ตะกร้า)", nf(rec.baskets * 50) + " กก."]);
       pairs.push(["เลขมิเตอร์ไฟ", nf(rec.meter, 1)]);
       pairs.push(["ความชื้น", rec.moist != null ? nf(rec.moist, 1) + " %" : "-"]);
       pairs.push(["ผู้เก็บข้อมูล", rec.collector || "-"]);
@@ -1683,6 +1684,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- task 2: pellet ---------- */
   var PELLET = "pellet_records";
+  var PELLET_KG = 50; // น้ำหนักรวมต่อตะกร้าอัดเม็ด (กก.)
   var pellets = [], pendingDeleteP = null;
 
   function pelletDefaults() {
@@ -1747,6 +1749,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     });
     var items = [
       ["จำนวนตะกร้าที่ได้", nf(baskets), "ตะกร้า"],
+      ["น้ำหนักรวม (50 กก./ตะกร้า)", baskets ? nf(baskets * PELLET_KG) : "-", baskets ? "กก." : ""],
       ["ความชื้นเฉลี่ย", mb ? nf(mw / mb, 1) : "-", mb ? "%" : ""],
       ["ไฟฟ้าที่ใช้รวม", rows.length > 1 ? nf(use, 1) : "-", rows.length > 1 ? "หน่วย" : ""],
       ["ไฟต่อตะกร้า", useBaskets ? nf(use / useBaskets, 2) : "-", useBaskets ? "หน่วย/ตะกร้า" : ""],
@@ -1770,9 +1773,9 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       pelletHint();
       return;
     }
-    var heads = ["วันที่", "เวลา", "ตะกร้า", "ความชื้น (%)", "เลขมิเตอร์", "ไฟที่ใช้ (หน่วย)", "ผู้เก็บข้อมูล", "หมายเหตุ", "คนงาน (คน)", "ค่าแรง (บาท)", "ค่าใช้จ่าย (บาท)", ""];
+    var heads = ["วันที่", "เวลา", "ตะกร้า", "น้ำหนัก (กก.)", "ความชื้น (%)", "เลขมิเตอร์", "ไฟที่ใช้ (หน่วย)", "ผู้เก็บข้อมูล", "หมายเหตุ", "คนงาน (คน)", "ค่าแรง (บาท)", "ค่าใช้จ่าย (บาท)", ""];
     var thead = el("tr");
-    heads.forEach(function (h, i) { thead.appendChild(el("th", { class: i >= 2 && i <= 5 || i === 8 || i === 9 || i === 10 ? "num" : "", text: h })); });
+    heads.forEach(function (h, i) { thead.appendChild(el("th", { class: i >= 2 && i <= 6 || i === 9 || i === 10 || i === 11 ? "num" : "", text: h })); });
     var tbody = el("tbody");
     rows.reverse().forEach(function (r) {
       var del = el("td");
@@ -1791,6 +1794,7 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
         el("td", { text: fmtDate(r.date) }),
         el("td", { text: r.time || "" }),
         el("td", { class: "num", text: nf(r.baskets || 0) }),
+        el("td", { class: "num", text: nf((r.baskets || 0) * PELLET_KG) }),
         el("td", { class: "num", text: r.moist != null ? nf(r.moist, 1) : "-" }),
         el("td", { class: "num", text: nf(r.meter || 0, 1) }),
         useCell,
@@ -1806,10 +1810,10 @@ select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   }
 
   $("dl-pellet").addEventListener("click", function () {
-    var rows = [["วันที่", "เวลา", "จำนวนตะกร้าชีวมวลอัดเม็ด", "ค่าความชื้น (%)", "เลขมิเตอร์ไฟ", "ไฟที่ใช้ (หน่วย)", "ผู้เก็บข้อมูล", "หมายเหตุ", "หัวหน้างาน", "คนงาน", "คนงานชำนาญงาน", "ชั่วโมงล่วงเวลา", "ค่าแรง (บาท)", "ค่าใช้จ่าย (บาท)", "รายละเอียดค่าใช้จ่าย", "รวม (บาท)"]];
+    var rows = [["วันที่", "เวลา", "จำนวนตะกร้าชีวมวลอัดเม็ด", "น้ำหนักรวม (กก. · 50 กก./ตะกร้า)", "ค่าความชื้น (%)", "เลขมิเตอร์ไฟ", "ไฟที่ใช้ (หน่วย)", "ผู้เก็บข้อมูล", "หมายเหตุ", "หัวหน้างาน", "คนงาน", "คนงานชำนาญงาน", "ชั่วโมงล่วงเวลา", "ค่าแรง (บาท)", "ค่าใช้จ่าย (บาท)", "รายละเอียดค่าใช้จ่าย", "รวม (บาท)"]];
     pelletRows().forEach(function (r) {
       var w = r.wage != null ? r.wage : chopWage(r), e = r.expense || 0;
-      rows.push([r.date, r.time, r.baskets, r.moist, r.meter, r.use, r.collector, r.note || "", r.foreman || 0, r.worker || 0, r.skilled || 0, r.otHours || 0, w, e, r.expenseNote || "", w + e]);
+      rows.push([r.date, r.time, r.baskets, (r.baskets || 0) * PELLET_KG, r.moist, r.meter, r.use, r.collector, r.note || "", r.foreman || 0, r.worker || 0, r.skilled || 0, r.otHours || 0, w, e, r.expenseNote || "", w + e]);
     });
     save("งานอัดเม็ดชีวมวล-ข้อมูลทั้งหมด.csv", toCsv(rows));
   });
